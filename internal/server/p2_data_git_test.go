@@ -385,7 +385,9 @@ func TestGitURLValidationSealingMaskingAndUpdatePreservation(t *testing.T) {
 	if err := srv.handleCreateProject(wCreate, httptest.NewRequest(http.MethodPost, "/api/projects", strings.NewReader(createBody)), admin); err != nil {
 		t.Fatalf("handleCreateProject valid git: %v", err)
 	}
-	var created struct{ ID int64 `json:"id"` }
+	var created struct {
+		ID int64 `json:"id"`
+	}
 	_ = json.Unmarshal(wCreate.Body.Bytes(), &created)
 
 	// Check sealed at rest in SQLite.

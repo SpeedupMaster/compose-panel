@@ -106,7 +106,7 @@ func TestOpenConfiguresLowMemoryPragmasAndPool(t *testing.T) {
 		{"container_log_archives", "truncated"},
 	} {
 		var dummy any
-		if err := db.QueryRow(`SELECT `+tc.col+` FROM `+tc.table+` LIMIT 0`).Scan(&dummy); err != nil && err != sql.ErrNoRows {
+		if err := db.QueryRow(`SELECT ` + tc.col + ` FROM ` + tc.table + ` LIMIT 0`).Scan(&dummy); err != nil && err != sql.ErrNoRows {
 			t.Errorf("column %s.%s check failed: %v", tc.table, tc.col, err)
 		}
 	}

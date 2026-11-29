@@ -267,7 +267,7 @@ type ContainerJSON struct {
 		NanoCpus      int64
 		RestartPolicy struct{ Name string }
 	}
-	Mounts []Mount
+	Mounts          []Mount
 	NetworkSettings struct {
 		Networks map[string]struct {
 			IPAddress string

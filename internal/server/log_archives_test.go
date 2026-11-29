@@ -350,10 +350,10 @@ func TestLogArchiveTruncationAndRetentionPruning(t *testing.T) {
 	_ = os.Remove(srv.logArchivePath(st.id))
 
 	writeFakeArchive("cla_0001", "p1", "web", "p1-web-1", now-int64((48*time.Hour).Seconds()), 100) // too old (>24h)
-	writeFakeArchive("cla_0002", "p1", "web", "p1-web-1", now-300, 150)                            // 3rd in group -> pruned by per-group=2
-	writeFakeArchive("cla_0003", "p1", "web", "p1-web-1", now-200, 200)                            // kept by group, then pruned by global 500B cap (oldest remaining)
-	writeFakeArchive("cla_0004", "p1", "web", "p1-web-1", now-100, 200)                            // kept
-	writeFakeArchive("cla_0005", "", "", "standalone-1", now-50, 200)                              // kept
+	writeFakeArchive("cla_0002", "p1", "web", "p1-web-1", now-300, 150)                             // 3rd in group -> pruned by per-group=2
+	writeFakeArchive("cla_0003", "p1", "web", "p1-web-1", now-200, 200)                             // kept by group, then pruned by global 500B cap (oldest remaining)
+	writeFakeArchive("cla_0004", "p1", "web", "p1-web-1", now-100, 200)                             // kept
+	writeFakeArchive("cla_0005", "", "", "standalone-1", now-50, 200)                               // kept
 
 	srv.pruneLogArchives()
 

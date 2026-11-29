@@ -830,9 +830,9 @@ func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request, u *User
 		return err
 	}
 	type userListRow struct {
-		id, created, last             int64
-		name, email, role, ip         string
-		totp, disabled, allProjects   int
+		id, created, last           int64
+		name, email, role, ip       string
+		totp, disabled, allProjects int
 	}
 	var list []userListRow
 	for rows.Next() {

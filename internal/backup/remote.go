@@ -72,7 +72,7 @@ func NewSFTP(c TargetConfig) (*SFTP, error) {
 }
 
 type sftpConn struct {
-	ssh     *ssh.Client
+	ssh *ssh.Client
 	*sftp.Client
 	stopCtx func() bool
 }

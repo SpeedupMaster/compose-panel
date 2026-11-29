@@ -427,7 +427,9 @@ func TestLogArchiveHookComposeUpPartialFailureAutoRollbackAndProjectActions(t *t
 		if err := srv.handleProjectAction(w, req, admin); err != nil {
 			t.Fatalf("handleProjectAction(%s): %v", action, err)
 		}
-		var out struct{ JobID string `json:"jobId"` }
+		var out struct {
+			JobID string `json:"jobId"`
+		}
 		_ = json.Unmarshal(w.Body.Bytes(), &out)
 		waitJob(out.JobID)
 	}

@@ -430,7 +430,9 @@ func TestBackupsDrillsJobsRBAC(t *testing.T) {
 	if err := srv.handleSaveDrill(wDrill, httptest.NewRequest(http.MethodPost, "/api/restore-drills", strings.NewReader(saveDrillBody)), admin); err != nil {
 		t.Fatalf("admin save drill1: %v", err)
 	}
-	var d1 struct{ ID int64 `json:"id"` }
+	var d1 struct {
+		ID int64 `json:"id"`
+	}
 	_ = json.Unmarshal(wDrill.Body.Bytes(), &d1)
 
 	wDrill2 := httptest.NewRecorder()
@@ -438,7 +440,9 @@ func TestBackupsDrillsJobsRBAC(t *testing.T) {
 		strings.NewReader(fmt.Sprintf(`{"policyId":%d,"schedule":"0 4 * * 0","enabled":true}`, pol2))), admin); err != nil {
 		t.Fatalf("admin save drill2: %v", err)
 	}
-	var d2 struct{ ID int64 `json:"id"` }
+	var d2 struct {
+		ID int64 `json:"id"`
+	}
 	_ = json.Unmarshal(wDrill2.Body.Bytes(), &d2)
 
 	delDrillReq := httptest.NewRequest(http.MethodDelete, fmt.Sprintf("/api/restore-drills/%d", d1.ID), nil)

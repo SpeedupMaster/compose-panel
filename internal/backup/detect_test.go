@@ -144,52 +144,52 @@ func TestParseBackupKeyAndIgnoreRules(t *testing.T) {
 		hasTime     bool
 	}{
 		{
-			key: "pg-main_mydb/20261120-030000.pgdump.zst.age",
+			key:        "pg-main_mydb/20261120-030000.pgdump.zst.age",
 			recognized: true, kind: "database", format: "pgdump", engineHint: "postgres",
 			compression: "zst", encrypted: true, hasTime: true,
 		},
 		{
-			key: "mysql-1_app/20261120-030000.sql.gz",
+			key:        "mysql-1_app/20261120-030000.sql.gz",
 			recognized: true, kind: "database", format: "sql",
 			compression: "gz", encrypted: false, hasTime: true,
 		},
 		{
-			key: "mongo-1_shop/20261120-030000.archive.zst",
+			key:        "mongo-1_shop/20261120-030000.archive.zst",
 			recognized: true, kind: "database", format: "archive", engineHint: "mongo",
 			compression: "zst", encrypted: false, hasTime: true,
 		},
 		{
-			key: "redis-1_all/20261120-030000.rdb.zst.age",
+			key:        "redis-1_all/20261120-030000.rdb.zst.age",
 			recognized: true, kind: "database", format: "rdb", engineHint: "redis",
 			compression: "zst", encrypted: true, hasTime: true,
 		},
 		{
-			key: "volume_app_data/20261120-030000.tar.zst",
+			key:        "volume_app_data/20261120-030000.tar.zst",
 			recognized: true, kind: "volume", format: "tar",
 			compression: "zst", encrypted: false, volumeHint: "app_data", hasTime: true,
 		},
 		{
-			key: "myapp_uploads/20261120-030000.tar.zst",
+			key:        "myapp_uploads/20261120-030000.tar.zst",
 			recognized: true, kind: "dir", format: "tar",
 			compression: "zst", encrypted: false, hasTime: true,
 		},
 		{
-			key: "assets.tgz",
+			key:        "assets.tgz",
 			recognized: true, kind: "dir", format: "tar",
 			compression: "gz", encrypted: false, hasTime: false,
 		},
 		{
-			key: "_panel/panel-20261120-030000.db",
+			key:        "_panel/panel-20261120-030000.db",
 			recognized: true, kind: "panel", format: "sqlite",
 			compression: "none", encrypted: false, hasTime: true,
 		},
 		{
-			key: "panel/20261120-030000.sqlite.zst.age",
+			key:        "panel/20261120-030000.sqlite.zst.age",
 			recognized: true, kind: "panel", format: "sqlite",
 			compression: "zst", encrypted: true, hasTime: true,
 		},
 		{
-			key: "notes/readme.txt",
+			key:        "notes/readme.txt",
 			recognized: false, compression: "none", encrypted: false,
 		},
 	}
