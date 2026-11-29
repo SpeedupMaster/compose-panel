@@ -1,6 +1,6 @@
 import {
   ChartLine, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Container, Copy, Database, Download, ExternalLink, File, Folder, GitBranch, Globe,
-  Hammer, HardDrive, HardDriveDownload, KeyRound, Layers, LayoutDashboard, LayoutTemplate, Link, ListChecks, Lock, LogOut, Menu, Pencil, Play, Plug, Plus,
+  Hammer, HardDrive, HardDriveDownload, KeyRound, Layers, LayoutDashboard, Link, ListChecks, Lock, LogOut, Menu, Pencil, Play, Plug, Plus,
   Package, RefreshCw, Rocket, RotateCcw, ScrollText, Search, Settings, ShieldCheck, Square, SquareTerminal, Trash2, TriangleAlert, Upload, Users, X,
   type LucideIcon,
 } from 'lucide-react'
@@ -31,7 +31,6 @@ const icons: Record<string, LucideIcon> = {
   stop: Square,
   restart: RotateCcw,
   rocket: Rocket,
-  template: LayoutTemplate,
   terminal: SquareTerminal,
   logs: ScrollText,
   trash: Trash2,

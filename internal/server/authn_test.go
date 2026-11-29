@@ -310,7 +310,7 @@ func TestSitesRBAC(t *testing.T) {
 	}
 }
 
-func TestBackupsDrillsJobsAndTemplatesRBAC(t *testing.T) {
+func TestBackupsDrillsJobsRBAC(t *testing.T) {
 	srv := newTestServer(t)
 	p1 := seedProject(t, srv, "proj1", "app")
 	p2 := seedProject(t, srv, "proj2", "app")
@@ -508,49 +508,6 @@ func TestBackupsDrillsJobsAndTemplatesRBAC(t *testing.T) {
 		t.Fatalf("overview leaked unauthorized data to viewer1: %s", overBody)
 	}
 
-	// 6. Templates RBAC: viewer secret redaction & admin-only delete.
-	envJSON, _ := json.Marshal([]EnvVar{{Key: "API_SECRET", Value: "super-secret-value", Secret: true}, {Key: "PUBLIC_URL", Value: "https://a.test", Secret: false}})
-	resTpl, err := srv.db.Exec(`INSERT INTO templates(name,compose,env,created_by,created_at) VALUES('custom-sec','services:\n  web:\n    image: nginx',?,'admin',1000)`, srv.box.Seal(string(envJSON)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	tplID, _ := resTpl.LastInsertId()
-
-	wTplV := httptest.NewRecorder()
-	if err := srv.handleTemplates(wTplV, httptest.NewRequest(http.MethodGet, "/api/templates", nil), viewer1); err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(wTplV.Body.String(), "super-secret-value") {
-		t.Fatalf("viewer MUST NOT see template secret values")
-	}
-	var tpls []template
-	if err := json.Unmarshal(wTplV.Body.Bytes(), &tpls); err != nil {
-		t.Fatal(err)
-	}
-	for _, tpl := range tpls {
-		for _, ev := range tpl.Env {
-			if ev.Secret && ev.Value != "" {
-				t.Errorf("viewer saw non-empty secret %s in template %s", ev.Key, tpl.ID)
-			}
-		}
-	}
-
-	wTplO := httptest.NewRecorder()
-	if err := srv.handleTemplates(wTplO, httptest.NewRequest(http.MethodGet, "/api/templates", nil), opAll); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(wTplO.Body.String(), "super-secret-value") {
-		t.Fatalf("operator should see custom template secret value")
-	}
-
-	delTplReq := httptest.NewRequest(http.MethodDelete, fmt.Sprintf("/api/templates/%d", tplID), nil)
-	delTplReq.SetPathValue("id", fmt.Sprint(tplID))
-	if err := srv.handleDeleteTemplate(httptest.NewRecorder(), delTplReq, opAll); err == nil {
-		t.Fatalf("non-admin operator must NOT delete template")
-	}
-	if err := srv.handleDeleteTemplate(httptest.NewRecorder(), delTplReq, admin); err != nil {
-		t.Fatalf("admin delete template failed: %v", err)
-	}
 }
 
 func TestClientIPAntiSpoofing(t *testing.T) {

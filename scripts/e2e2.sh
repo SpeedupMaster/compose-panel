@@ -63,19 +63,6 @@ call GET '/api/metrics/host?range=24h' | j '"host points=%d cpu=%s disk=%s/%s" %
 call GET "/api/containers/$PGC/metrics?range=1h" | j '"container %s points=%d mem=%s" % (d["name"], len(d["ts"]), d["mem"][-1] if d["mem"] else None)'
 call GET "/api/projects/$PID/metrics?range=7d" | j '"project series=%s" % [s["name"] for s in d]'
 
-step "templates"
-call GET /api/templates | j '"builtin: " + ", ".join(t["id"] for t in d if not t["custom"])'
-call GET /api/templates | j '[t["vars"] for t in d if t["id"]=="postgres"][0]'
-TID=$(call POST "/api/projects/$PID/template" '{"name":"e2e-tpl","description":"from e2e"}' | j 'd["id"]')
-echo "custom template $TID"
-call GET /api/templates | python3 -c "import json,sys; t=[t for t in json.load(sys.stdin) if t['id']=='nginx'][0]; json.dump({'name':'e2e-nginx','source':'inline','compose':t['compose'],'env':t['env'],'files':t['files'],'deploy':False}, open('$TMP/tpl.json','w'))"
-NP=$(call POST /api/projects "$(cat "$TMP/tpl.json")" | j 'd["id"]')
-call GET "/api/projects/$NP/files" | j '"files from template: %s" % [f["path"] for f in d]' | tee "$TMP/files.txt"
-grep -q 'index.html' "$TMP/files.txt" || die "template files not saved"
-R=$(call DELETE "/api/projects/$NP?volumes=1&files=1"); wait_job "$(echo "$R" | j 'd["jobId"]')"
-call DELETE "/api/templates/${TID#custom-}" >/dev/null
-echo "template removed"
-
 step "image update check"
 call POST "/api/projects/$PID/images/check" '{}' | j '["%s %s %s %s" % (c["service"], c["image"], c["status"], c["error"]) for c in d]'
 call GET /api/image-updates | j '"pending updates: %d" % len(d)'

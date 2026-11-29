@@ -279,19 +279,6 @@ CREATE TABLE IF NOT EXISTS metrics (
 CREATE INDEX IF NOT EXISTS metrics_ts ON metrics(ts);
 CREATE INDEX IF NOT EXISTS idx_metrics_project_ts ON metrics(project, ts);
 
-CREATE TABLE IF NOT EXISTS templates (
-  id          INTEGER PRIMARY KEY,
-  name        TEXT NOT NULL,
-  description TEXT NOT NULL DEFAULT '',
-  compose     TEXT NOT NULL,
-  env         TEXT NOT NULL DEFAULT '',      -- encrypted JSON [{key,value,secret}]
-  files       TEXT NOT NULL DEFAULT '',      -- encrypted JSON [{path,content}]
-  service     TEXT NOT NULL DEFAULT '',
-  port        INTEGER NOT NULL DEFAULT 0,
-  created_by  TEXT NOT NULL DEFAULT '',
-  created_at  INTEGER NOT NULL
-);
-
 CREATE TABLE IF NOT EXISTS image_checks (
   project_id    INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   service       TEXT NOT NULL,

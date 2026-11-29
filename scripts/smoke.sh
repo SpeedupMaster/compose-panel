@@ -27,7 +27,7 @@ fi
 req POST /api/auth/login '{"username":"admin","password":"smoke-test-pass-123"}'
 req GET /api/auth/me
 
-for p in /api/overview /api/projects /api/templates /api/containers /api/containers/stats \
+for p in /api/overview /api/projects /api/containers /api/containers/stats \
   /api/docker/df /api/docker/images /api/docker/networks /api/docker/volumes /api/registries \
   /api/databases /api/db-engines /api/backups /api/backup-policies /api/backup-sources /api/backup-key \
   /api/storage /api/sites /api/certificates /api/proxy/config /api/jobs /api/schedules \

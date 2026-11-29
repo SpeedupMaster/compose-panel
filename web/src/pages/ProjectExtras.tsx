@@ -96,31 +96,6 @@ export function ImagesTab({ project, onDeploy }: { project: any; onDeploy: () =>
   )
 }
 
-// ---------- save as template ----------
-
-export function SaveTemplateModal({ project, onClose }: { project: any; onClose: () => void }) {
-  const [name, setName] = useState(project.name)
-  const [description, setDescription] = useState(project.description || '')
-  const [keepSecrets, setKeepSecrets] = useState(false)
-  const { busy, run } = useAction()
-  const save = async () => {
-    const r = await run('save', () => post(`/projects/${project.id}/template`, { name, description, keepSecrets }), '已保存为模板，新建项目时可以选择')
-    if (r) onClose()
-  }
-  return (
-    <Modal
-      title="保存为模板"
-      onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>取消</button><button className="btn btn-primary" disabled={!!busy || !name.trim()} onClick={save}>保存</button></>}
-    >
-      <p className="label" style={{ margin: 0 }}>保存当前的 compose.yml、环境变量和附加文件。Compose 中的 <code className="mono">${'{VAR}'}</code> 会作为模板变量，新建项目时填写。</p>
-      <Field label="模板名称"><input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
-      <Field label="描述"><input className="input" value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-      <label className="check"><input type="checkbox" checked={keepSecrets} onChange={(e) => setKeepSecrets(e.target.checked)} />保留敏感变量的值（默认清空，使用模板时自动生成随机值）</label>
-    </Modal>
-  )
-}
-
 // ---------- cron tasks ----------
 
 export type CronTask = {

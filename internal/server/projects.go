@@ -551,7 +551,7 @@ type projectReq struct {
 	Env            []EnvVar       `json:"env"`
 	Options        ProjectOptions `json:"options"`
 	Deploy         bool           `json:"deploy"`
-	Files          []projectFile  `json:"files"` // extra files for inline projects (from templates)
+	Files          []projectFile  `json:"files"` // extra files for inline projects
 }
 
 func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request, u *User) error {

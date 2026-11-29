@@ -6,7 +6,7 @@ import { CodeArea, EnvEditor, EnvVar, langForPath, validateCompose, Validation, 
 import { Card, Confirm, Empty, ErrorBox, Field, Icon, JobStatus, Loading, Modal, Page, SecretBox, Status, Tabs, useAction, useJobLog, useLoad, useToast } from '../components/ui'
 import { MobileCard, ResponsiveTable, joinInline } from '../components/ResponsiveList'
 import { portsText, sourceName, triggerName } from '../components/shared'
-import { CronTasks, ImagesTab, SaveTemplateModal } from './ProjectExtras'
+import { CronTasks, ImagesTab } from './ProjectExtras'
 import { ProjectMetrics } from '../components/charts'
 import { LogArchivesModal } from '../components/LogArchivesModal'
 import type { LogArchiveItem } from '../components/logStream'
@@ -21,7 +21,6 @@ export default function ProjectDetail() {
   const can = useCan()
   const openJob = useJobLog()
   const { busy, run } = useAction()
-  const [saveTpl, setSaveTpl] = useState(false)
   const [recreateTarget, setRecreateTarget] = useState<{ service?: string } | null>(null)
 
   if (!data) return <Page title="项目" crumbs={<Link to="/projects">项目</Link>}>{error ? <ErrorBox error={error} /> : <Loading />}</Page>
@@ -71,7 +70,6 @@ export default function ProjectDetail() {
             ) : (
               <>
                 <button className="btn" disabled={!!busy} title="强制拉取最新镜像并重建全部容器" onClick={() => setRecreateTarget({})}><Icon name="refresh" />重建</button>
-                {p.source === 'inline' && <button className="btn" onClick={() => setSaveTpl(true)}><Icon name="template" />保存为模板</button>}
                 <button className="btn btn-primary" disabled={busy === 'deploy'} onClick={deploy}><Icon name="rocket" />{busy === 'deploy' ? '提交中…' : '部署'}</button>
               </>
             )}
@@ -88,7 +86,6 @@ export default function ProjectDetail() {
       {tab === 'config' && <ConfigTab project={p} onSaved={reload} />}
       {tab === 'files' && <FilesTab id={id!} />}
       {tab === 'settings' && <SettingsTab data={data} onSaved={reload} />}
-      {saveTpl && <SaveTemplateModal project={p} onClose={() => setSaveTpl(false)} />}
       {recreateTarget && (
         <Confirm
           title={recreateTarget.service ? `重建服务 ${recreateTarget.service}` : `重建项目 ${p.name}`}
