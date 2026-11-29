@@ -56,7 +56,15 @@ export default function Sites() {
       }
     >
       <ErrorBox error={error} />
-      {data?.panelDomain && <div className="alert run">面板本身通过 <a href={'https://' + data.panelDomain} className="mono">{data.panelDomain}</a> 访问（在设置中修改）。</div>}
+      {data?.panelDomain && (
+        <div className="alert run" style={{ alignItems: 'center' }}>
+          <Icon name="sites" />
+          <div className="grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+            面板本身通过 <a href={'https://' + data.panelDomain} target="_blank" rel="noreferrer" className="mono">{data.panelDomain}</a> 访问
+          </div>
+          {can.admin && <Link to="/settings" className="btn btn-sm">在设置中修改</Link>}
+        </div>
+      )}
       <section className="card">
         {!data ? <Loading /> : data.sites.length === 0 ? (
           <Empty action={can.operator && <button className="btn btn-primary" onClick={() => setEdit(blank)}>添加站点</button>}>还没有站点。把域名解析到服务器后，在这里绑定到项目的服务。</Empty>
