@@ -167,6 +167,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	h("GET /api/jobs/{id}/log", V, s.handleJobLog)
 	h("POST /api/jobs/{id}/cancel", O, s.handleCancelJob)
 	h("GET /api/schedules", V, s.handleSchedules)
+	h("PUT /api/schedules/{key}", A, s.handleUpdateSchedule)
 	h("POST /api/schedules/{key}/run", O, s.handleRunSchedule)
 
 	// notifications

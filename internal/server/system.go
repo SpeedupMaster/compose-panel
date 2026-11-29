@@ -286,7 +286,7 @@ func (s *Server) reloadSchedules() {
 			})
 		}
 	}
-	add("system:cert-check", scheduleMeta{Kind: "system", Name: "证书到期检查", Spec: "@every 6h", Target: "certificates"}, s.checkCerts)
+	add("system:cert-check", scheduleMeta{Kind: "system", Name: "证书到期检查", Spec: s.setting("cert_check_cron", "@every 6h"), Target: "certificates"}, s.checkCerts)
 	if spec := s.setting("image_prune_cron", ""); spec != "" {
 		add("system:prune", scheduleMeta{Kind: "system", Name: "清理悬空镜像与构建缓存", Spec: spec, Target: "docker"}, s.scheduledPrune)
 	}
@@ -342,6 +342,59 @@ func (s *Server) handleSchedules(w http.ResponseWriter, r *http.Request, u *User
 	s.cronMu.Unlock()
 	sort.Slice(out, func(i, j int) bool { return out[i].Next < out[j].Next })
 	return ok(w, map[string]any{"items": out, "timezone": s.setting("timezone", "Asia/Shanghai")})
+}
+
+// scheduleSettings maps system schedule keys to the setting that holds their cron spec.
+var scheduleSettings = map[string]string{
+	"system:cert-check":   "cert_check_cron",
+	"system:prune":        "image_prune_cron",
+	"system:panel-backup": "panel_backup_cron",
+	"system:image-check":  "image_check_cron",
+}
+
+// handleUpdateSchedule changes the cron spec of any schedule shown in the
+// schedule list, writing it back to wherever that schedule is defined.
+func (s *Server) handleUpdateSchedule(w http.ResponseWriter, r *http.Request, u *User) error {
+	if !u.can(roleAdmin) {
+		return errForbidden
+	}
+	key := r.PathValue("key")
+	var req struct {
+		Spec string `json:"spec"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	req.Spec = strings.TrimSpace(req.Spec)
+	if req.Spec == "" {
+		return bad("Cron 表达式不能为空")
+	}
+	if _, err := cronParser.Parse(req.Spec); err != nil {
+		return bad("Cron 表达式无效：%v", err)
+	}
+	table := ""
+	var id int64
+	if k, ok := scheduleSettings[key]; ok {
+		s.setSetting(k, req.Spec)
+	} else {
+		prefix, rest, _ := strings.Cut(key, ":")
+		table = map[string]string{"policy": "backup_policies", "cron": "cron_tasks", "drill": "restore_drills"}[prefix]
+		n, err := strconv.ParseInt(rest, 10, 64)
+		if table == "" || err != nil {
+			return errNotFound
+		}
+		id = n
+		res, err := s.db.Exec(`UPDATE `+table+` SET schedule=? WHERE id=?`, req.Spec, id)
+		if err != nil {
+			return err
+		}
+		if c, _ := res.RowsAffected(); c == 0 {
+			return errNotFound
+		}
+	}
+	s.reloadSchedules()
+	s.audit(r, u, "schedule.update", key, req.Spec, nil)
+	return ok(w, map[string]any{"ok": true, "next": s.nextRun(key)})
 }
 
 func (s *Server) handleRunSchedule(w http.ResponseWriter, r *http.Request, u *User) error {
@@ -664,7 +717,7 @@ func (s *Server) handleSaveRules(w http.ResponseWriter, r *http.Request, u *User
 
 // ---------- settings ----------
 
-var settingKeys = []string{"panel_domain", "acme_email", "timezone", "secure_headers", "session_ttl_hours", "image_prune_cron", "panel_backup_cron", "disk_alert_percent", "cert_alert_days", "public_ip", "image_check_cron"}
+var settingKeys = []string{"panel_domain", "acme_email", "timezone", "secure_headers", "session_ttl_hours", "image_prune_cron", "panel_backup_cron", "disk_alert_percent", "cert_alert_days", "public_ip", "image_check_cron", "cert_check_cron"}
 
 func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request, u *User) error {
 	out := map[string]string{}
@@ -688,7 +741,7 @@ func (s *Server) handleSaveSettings(w http.ResponseWriter, r *http.Request, u *U
 			return bad("时区无效")
 		}
 	}
-	for _, k := range []string{"image_prune_cron", "panel_backup_cron", "image_check_cron"} {
+	for _, k := range []string{"image_prune_cron", "panel_backup_cron", "image_check_cron", "cert_check_cron"} {
 		if v := req[k]; v != "" {
 			if _, err := cronParser.Parse(v); err != nil {
 				return bad("%s 的 Cron 表达式无效", k)

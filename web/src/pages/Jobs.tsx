@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { ago, dateTime, get, post, qs } from '../api'
+import { ago, dateTime, get, post, put, qs } from '../api'
 import { useCan } from '../auth'
 import { CronTasks } from './ProjectExtras'
 import { MobileCard, ResponsiveTable, joinInline } from '../components/ResponsiveList'
-import { Card, Empty, ErrorBox, JobStatus, Loading, Page, Pager, Select, Tabs, useJobLog, useLoad, useToast } from '../components/ui'
+import { Card, Empty, ErrorBox, Field, JobStatus, Loading, Modal, Page, Pager, Select, Tabs, useJobLog, useLoad, useToast } from '../components/ui'
 
 export default function Jobs() {
   const [tab, setTab] = useState<'jobs' | 'cron' | 'schedules'>('jobs')
@@ -90,12 +90,30 @@ function JobList() {
   )
 }
 
+const scheduleKind: Record<string, string> = { backup: '备份策略', cron: '容器定时任务', drill: '恢复演练' }
+
 function Schedules() {
-  const { data, error } = useLoad(() => get<any>('/schedules'), [], 30000)
+  const { data, error, reload } = useLoad(() => get<any>('/schedules'), [], 30000)
   const can = useCan()
   const toast = useToast()
   const openJob = useJobLog()
+  const [edit, setEdit] = useState<any>(null)
   if (!data) return error ? <ErrorBox error={error} /> : <Loading />
+  const run = async (s: any) => {
+    try {
+      const r = await post(`/schedules/${encodeURIComponent(s.key)}/run`)
+      if (r.jobId) openJob(r.jobId, s.name)
+      else toast.ok('已执行')
+    } catch (e) {
+      toast.err(e)
+    }
+  }
+  const actions = (s: any) => (
+    <div className="row" style={{ gap: 6, justifyContent: 'flex-end' }}>
+      {can.admin && <button className="btn btn-sm" onClick={() => setEdit(s)}>编辑</button>}
+      {can.operator && <button className="btn btn-sm" onClick={() => run(s)}>立即运行</button>}
+    </div>
+  )
   return (
     <Card title={`定时计划（时区 ${data.timezone}）`} pad={false}>
       <ResponsiveTable
@@ -107,11 +125,11 @@ function Schedules() {
                 {data.items.map((s: any) => (
                   <tr key={s.key}>
                     <td>{s.name}{s.target && <div className="label">{s.target}</div>}</td>
-                    <td>{({ backup: '备份策略', cron: '容器定时任务', drill: '恢复演练' } as Record<string, string>)[s.kind] || '系统'}</td>
+                    <td>{scheduleKind[s.kind] || '系统'}</td>
                     <td className="mono">{s.spec}</td>
                     <td className="muted nowrap">{s.prev ? ago(s.prev) : '—'}</td>
                     <td className="muted nowrap">{s.next ? dateTime(s.next) : '—'}</td>
-                    <td>{can.operator && <button className="btn btn-sm" onClick={async () => { try { const r = await post(`/schedules/${encodeURIComponent(s.key)}/run`); if (r.jobId) openJob(r.jobId, s.name); else toast.ok('已执行') } catch (e) { toast.err(e) } }}>立即运行</button>}</td>
+                    <td>{actions(s)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -123,16 +141,53 @@ function Schedules() {
             key={s.key}
             title={s.name}
             sub={s.target}
-            badges={<span className="badge off">{({ backup: '备份策略', cron: '容器定时任务', drill: '恢复演练' } as Record<string, string>)[s.kind] || '系统'}</span>}
+            badges={<span className="badge off">{scheduleKind[s.kind] || '系统'}</span>}
             meta={[
               { label: '计划', value: s.spec, mono: true },
               { label: '上次', value: s.prev ? ago(s.prev) : '—' },
               { label: '下次', value: s.next ? dateTime(s.next) : '—', full: true },
             ]}
-            actions={can.operator ? <button className="btn btn-sm" onClick={async () => { try { const r = await post(`/schedules/${encodeURIComponent(s.key)}/run`); if (r.jobId) openJob(r.jobId, s.name); else toast.ok('已执行') } catch (e) { toast.err(e) } }}>立即运行</button> : undefined}
+            actions={can.operator ? actions(s) : undefined}
           />
         ))}
       />
+      {edit && <EditSchedule item={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload() }} />}
     </Card>
+  )
+}
+
+const cronPresets: [string, string][] = [['@every 6h', '每 6 小时'], ['0 * * * *', '每小时'], ['0 3 * * *', '每天 03:00'], ['0 4 * * 0', '每周日 04:00'], ['0 3 1 * *', '每月 1 日 03:00']]
+
+function EditSchedule({ item, onClose, onSaved }: { item: any; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast()
+  const [spec, setSpec] = useState<string>(item.spec)
+  const [busy, setBusy] = useState(false)
+  const save = async () => {
+    setBusy(true)
+    try {
+      await put(`/schedules/${encodeURIComponent(item.key)}`, { spec })
+      toast.ok('计划已更新')
+      onSaved()
+    } catch (e) {
+      toast.err(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal
+      title={`编辑计划：${item.name}`}
+      onClose={onClose}
+      footer={<><button className="btn" onClick={onClose}>取消</button><button className="btn btn-primary" disabled={busy || !spec.trim() || spec.trim() === item.spec} onClick={save}>{busy ? '保存中…' : '保存'}</button></>}
+    >
+      <Field label="Cron 表达式" hint="分 时 日 月 周，例如 0 3 * * *；也支持 @every 6h、@daily">
+        <input className="input mono" value={spec} onChange={(e) => setSpec(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && spec.trim() && spec.trim() !== item.spec) save() }} spellCheck={false} autoComplete="off" autoFocus />
+      </Field>
+      <div className="row wrap" style={{ gap: 6 }}>
+        {cronPresets.map(([v, l]) => (
+          <button key={v} type="button" className={'chip' + (spec.trim() === v ? ' on' : '')} onClick={() => setSpec(v)}>{l}</button>
+        ))}
+      </div>
+    </Modal>
   )
 }

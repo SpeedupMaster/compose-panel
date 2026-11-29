@@ -142,6 +142,7 @@ func (s *Server) initDefaults() error {
 		"disk_alert_percent": "85",
 		"cert_alert_days":    "14",
 		"image_check_cron":   "0 */6 * * *",
+		"cert_check_cron":    "@every 6h",
 	}
 	for k, v := range defaults {
 		if _, err := s.db.Exec(`INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)`, k, v); err != nil {
