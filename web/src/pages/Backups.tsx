@@ -197,7 +197,7 @@ function blankPolicy(source: BackupSource): Policy {
   return { name: '', source, schedule: '0 3 * * *', keepDaily: 7, keepWeekly: 4, keepMonthly: 6, keepYearly: 0, storageId: 0, encrypt: true, ageRecipient: '', enabled: true }
 }
 
-function PolicyModal({ p, sources, onClose, onSaved }: { p: Policy; sources: any; onClose: () => void; onSaved: () => void }) {
+export function PolicyModal({ p, sources, onClose, onSaved }: { p: Policy; sources: any; onClose: () => void; onSaved: () => void }) {
   const { data: storages } = useStorages()
   const [f, setF] = useState<Policy>(p)
   const [busy, setBusy] = useState(false)

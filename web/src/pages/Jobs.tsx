@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ago, dateTime, get, post, put, qs } from '../api'
 import { useCan } from '../auth'
+import { PolicyModal } from './Backups'
 import { CronTasks } from './ProjectExtras'
 import { MobileCard, ResponsiveTable, joinInline } from '../components/ResponsiveList'
 import { Card, Empty, ErrorBox, Field, JobStatus, Loading, Modal, Page, Pager, Select, Tabs, useJobLog, useLoad, useToast } from '../components/ui'
@@ -98,6 +99,8 @@ function Schedules() {
   const toast = useToast()
   const openJob = useJobLog()
   const [edit, setEdit] = useState<any>(null)
+  const [policy, setPolicy] = useState<any>(null)
+  const [sources, setSources] = useState<any>(null)
   if (!data) return error ? <ErrorBox error={error} /> : <Loading />
   const run = async (s: any) => {
     try {
@@ -108,9 +111,24 @@ function Schedules() {
       toast.err(e)
     }
   }
+  // Backup policies open the full policy editor (storage, retention, …); other schedules only have a cron spec.
+  const openEdit = async (s: any) => {
+    if (s.kind !== 'backup') return setEdit(s)
+    try {
+      const id = Number(s.key.replace('policy:', ''))
+      const [list, src] = await Promise.all([get<any[]>('/backup-policies'), sources ? Promise.resolve(sources) : get<any>('/backup-sources')])
+      const p = list.find((x) => x.id === id)
+      if (!p) throw new Error('备份策略不存在或无权访问')
+      setSources(src)
+      setPolicy({ ...p })
+    } catch (e) {
+      toast.err(e)
+    }
+  }
+  const canEdit = (s: any) => (s.kind === 'backup' ? can.operator : can.admin)
   const actions = (s: any) => (
     <div className="row" style={{ gap: 6, justifyContent: 'flex-end' }}>
-      {can.admin && <button className="btn btn-sm" onClick={() => setEdit(s)}>编辑</button>}
+      {canEdit(s) && <button className="btn btn-sm" onClick={() => openEdit(s)}>编辑</button>}
       {can.operator && <button className="btn btn-sm" onClick={() => run(s)}>立即运行</button>}
     </div>
   )
@@ -151,6 +169,7 @@ function Schedules() {
           />
         ))}
       />
+      {policy && <PolicyModal p={policy} sources={sources} onClose={() => setPolicy(null)} onSaved={() => { setPolicy(null); toast.ok('备份策略已更新'); reload() }} />}
       {edit && <EditSchedule item={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload() }} />}
     </Card>
   )
