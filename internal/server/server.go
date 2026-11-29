@@ -168,6 +168,7 @@ func (s *Server) initDefaults() error {
 		conf := `{"path":"` + jsonEscape(filepath.ToSlash(s.cfg.BackupsDir)) + `"}`
 		_, _ = s.db.Exec(`INSERT INTO storage_targets(name,kind,config,created_at) VALUES('本地磁盘','local',?,?)`, s.box.Seal(conf), time.Now().Unix())
 	}
+	s.migratePanelBackup()
 	var users int
 	_ = s.db.QueryRow(`SELECT count(*) FROM users`).Scan(&users)
 	if users == 0 {

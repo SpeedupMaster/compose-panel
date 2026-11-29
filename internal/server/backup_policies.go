@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -259,4 +260,48 @@ func (s *Server) handleBackupNow(w http.ResponseWriter, r *http.Request, u *User
 	jobID := s.submitBackup(backupRequest{Source: req.Source, StorageID: req.StorageID, Encrypt: req.Encrypt, Actor: u.Username})
 	s.audit(r, u, "backup.run", s.sourceLabel(req.Source), "临时备份", nil)
 	return ok(w, map[string]any{"jobId": jobID})
+}
+
+// migratePanelBackup folds the legacy 面板自身备份 schedule (panel_backup_cron:
+// local _panel snapshots, always 14 kept) into a regular 面板数据 backup policy,
+// which has storage, retention and encryption options. It creates the policy
+// only when none backs up the panel yet, then clears the legacy setting; on a
+// failure the setting stays so the next start retries.
+func (s *Server) migratePanelBackup() {
+	spec := s.setting("panel_backup_cron", "")
+	if spec == "" {
+		return
+	}
+	if _, err := cronParser.Parse(spec); err != nil {
+		spec = "0 3 * * *"
+	}
+	rows, err := s.db.Query(`SELECT source FROM backup_policies`)
+	if err != nil {
+		slog.Warn("panel backup migration: list policies", "err", err)
+		return
+	}
+	hasPanel := false
+	for rows.Next() {
+		var raw string
+		var src BackupSource
+		if rows.Scan(&raw) == nil && json.Unmarshal([]byte(raw), &src) == nil && src.Kind == "panel" {
+			hasPanel = true
+		}
+	}
+	rows.Close()
+	if !hasPanel {
+		var storageID int64
+		if err := s.db.QueryRow(`SELECT id FROM storage_targets ORDER BY kind <> 'local', id LIMIT 1`).Scan(&storageID); err != nil {
+			slog.Warn("panel backup migration: no storage target", "err", err)
+			return
+		}
+		// Unencrypted like the legacy snapshots: restoring the panel must not depend on a key kept inside panel.db.
+		if _, err := s.db.Exec(`INSERT INTO backup_policies(name,source,schedule,keep_daily,keep_weekly,keep_monthly,keep_yearly,storage_id,encrypt,age_recipient,enabled,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+			"面板数据", `{"kind":"panel"}`, spec, 14, 0, 0, 0, storageID, 0, "", 1, time.Now().Unix()); err != nil {
+			slog.Warn("panel backup migration: create policy", "err", err)
+			return
+		}
+		slog.Info("面板自身备份已迁移为备份策略「面板数据」", "schedule", spec)
+	}
+	s.setSetting("panel_backup_cron", "")
 }

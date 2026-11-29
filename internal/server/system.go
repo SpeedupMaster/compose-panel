@@ -290,9 +290,6 @@ func (s *Server) reloadSchedules() {
 	if spec := s.setting("image_prune_cron", ""); spec != "" {
 		add("system:prune", scheduleMeta{Kind: "system", Name: "清理悬空镜像与构建缓存", Spec: spec, Target: "docker"}, s.scheduledPrune)
 	}
-	if spec := s.setting("panel_backup_cron", ""); spec != "" {
-		add("system:panel-backup", scheduleMeta{Kind: "system", Name: "面板自身备份", Spec: spec, Target: "panel.db"}, func() { s.panelBackup("scheduler") })
-	}
 	if spec := s.setting("panel_update_cron", ""); spec != "" {
 		add("system:panel-update-check", scheduleMeta{Kind: "system", Name: "面板版本更新检查", Spec: spec, Target: "compose-panel"}, s.scheduledSelfUpdateCheck)
 	}
@@ -349,10 +346,9 @@ func (s *Server) handleSchedules(w http.ResponseWriter, r *http.Request, u *User
 
 // scheduleSettings maps system schedule keys to the setting that holds their cron spec.
 var scheduleSettings = map[string]string{
-	"system:cert-check":   "cert_check_cron",
-	"system:prune":        "image_prune_cron",
-	"system:panel-backup": "panel_backup_cron",
-	"system:image-check":  "image_check_cron",
+	"system:cert-check":  "cert_check_cron",
+	"system:prune":       "image_prune_cron",
+	"system:image-check": "image_check_cron",
 }
 
 // handleUpdateSchedule changes the cron spec of any schedule shown in the
@@ -405,7 +401,7 @@ func (s *Server) handleRunSchedule(w http.ResponseWriter, r *http.Request, u *Us
 		return errForbidden
 	}
 	key := r.PathValue("key")
-	if (strings.HasPrefix(key, "drill:") || key == "system:panel-backup" || key == "system:prune") && !u.can(roleAdmin) {
+	if (strings.HasPrefix(key, "drill:") || key == "system:prune") && !u.can(roleAdmin) {
 		return errForbidden
 	}
 	var jobID string
@@ -426,8 +422,6 @@ func (s *Server) handleRunSchedule(w http.ResponseWriter, r *http.Request, u *Us
 		go s.scheduledSelfUpdateCheck()
 	case key == "system:prune":
 		jobID = s.scheduledPrune2(u.Username)
-	case key == "system:panel-backup":
-		jobID = s.panelBackup(u.Username)
 	default:
 		id, handled := s.runExtraSchedule(key, u.Username)
 		if !handled {
@@ -725,7 +719,7 @@ func (s *Server) handleSaveRules(w http.ResponseWriter, r *http.Request, u *User
 
 // ---------- settings ----------
 
-var settingKeys = []string{"panel_domain", "acme_email", "timezone", "secure_headers", "session_ttl_hours", "image_prune_cron", "panel_backup_cron", "disk_alert_percent", "cert_alert_days", "public_ip", "image_check_cron", "cert_check_cron", "panel_update_cron"}
+var settingKeys = []string{"panel_domain", "acme_email", "timezone", "secure_headers", "session_ttl_hours", "image_prune_cron", "disk_alert_percent", "cert_alert_days", "public_ip", "image_check_cron", "cert_check_cron", "panel_update_cron"}
 
 func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request, u *User) error {
 	out := map[string]string{}
@@ -749,7 +743,7 @@ func (s *Server) handleSaveSettings(w http.ResponseWriter, r *http.Request, u *U
 			return bad("时区无效")
 		}
 	}
-	for _, k := range []string{"image_prune_cron", "panel_backup_cron", "image_check_cron", "cert_check_cron", "panel_update_cron"} {
+	for _, k := range []string{"image_prune_cron", "image_check_cron", "cert_check_cron", "panel_update_cron"} {
 		if v := req[k]; v != "" {
 			if _, err := cronParser.Parse(v); err != nil {
 				return bad("%s 的 Cron 表达式无效", k)
