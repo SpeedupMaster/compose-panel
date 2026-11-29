@@ -35,7 +35,7 @@ import (
 	"compose-panel/internal/store"
 )
 
-var Version = "1.1.1"
+var Version = "1.2.0"
 
 type Server struct {
 	cfg    config.Config
