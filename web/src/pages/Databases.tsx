@@ -102,7 +102,7 @@ function CreateDB({ onClose }: { onClose: () => void }) {
   }
   return (
     <Modal title="新建数据库" onClose={onClose} footer={<><button className="btn" onClick={onClose}>取消</button><button className="btn btn-primary" disabled={busy || !f.name} onClick={submit}>{busy ? '创建中…' : '创建'}</button></>}>
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100px, 100%), 1fr))', gap: 8 }}>
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(88px, 100%), 1fr))', gap: 8 }}>
         {(engines || []).map((e) => (
           <button key={e.id} className={'btn' + (f.engine === e.id ? ' btn-primary' : '')} style={{ height: 44 }} onClick={() => setF({ ...f, engine: e.id, version: '', port: 0, image: '' })}>{e.name}</button>
         ))}
@@ -126,7 +126,7 @@ function CreateDB({ onClose }: { onClose: () => void }) {
         <ImageField engine={f.engine} value={f.image} placeholder={defaultImage(eng, version)} version={version} onChange={setImage} />
       </div>
       {f.engine === 'postgres' && Number(version) >= 18 && (
-        <div className="alert run" style={{ padding: '8px 12px' }}><Icon name="databases" />PostgreSQL 18 的数据目录是 <code className="mono">/var/lib/postgresql/18/docker</code>，数据卷会挂到 <code className="mono">/var/lib/postgresql</code>。</div>
+        <div className="alert run" style={{ padding: '8px 12px' }}><Icon name="databases" /><div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>PostgreSQL 18 的数据目录是 <code className="mono">/var/lib/postgresql/18/docker</code>，数据卷会挂到 <code className="mono">/var/lib/postgresql</code>。</div></div>
       )}
       {f.exposure === 'public' && <div className="alert warn">公网暴露的数据库容易被扫描和爆破，请确认防火墙和强密码。</div>}
       {f.engine !== 'redis' && (

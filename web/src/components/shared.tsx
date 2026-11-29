@@ -51,19 +51,6 @@ export function pgMajorFromImage(image: string) {
 
 export const defaultImage = (eng: any, version: string) => (eng?.image || '').replace('{v}', version)
 
-// Example of a compatible variant, shown under the image field.
-function imageExample(engine: string, version: string) {
-  const v = version.split('.')[0]
-  switch (engine) {
-    case 'postgres':
-      return `pgvector/pgvector:pg${v}、postgis/postgis:${v}-3.5`
-    case 'redis':
-      return 'valkey/valkey:8-alpine'
-    default:
-      return `registry.example.com/${engine}:${version}`
-  }
-}
-
 export function ImageField({ engine, value, placeholder, version, onChange, readOnly, className }: {
   engine: string
   value: string
@@ -78,13 +65,7 @@ export function ImageField({ engine, value, placeholder, version, onChange, read
     <Field
       label="镜像（可选）"
       className={className}
-      hint={
-        m && m !== version.split('.')[0] ? (
-          <span style={{ color: '#A41E14' }}>该镜像是 PostgreSQL {m}，与版本 {version} 不一致</span>
-        ) : (
-          <>留空用官方镜像；也可填兼容变体，如 <span className="mono">{imageExample(engine, version)}</span></>
-        )
-      }
+      hint={m && m !== version.split('.')[0] ? <span style={{ color: '#A41E14' }}>该镜像是 PostgreSQL {m}，与版本 {version} 不一致</span> : undefined}
     >
       <input
         className="input mono"
