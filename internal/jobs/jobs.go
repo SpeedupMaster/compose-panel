@@ -136,25 +136,52 @@ type Func func(r *Run) error
 // TryFreezeForRestore checks that no background jobs are active and freezes
 // new submissions so panel.db can be safely closed and swapped.
 func (m *Manager) TryFreezeForRestore() ([]string, bool) {
+	return m.TryFreezeExcept("")
+}
+
+// TryFreezeExcept is TryFreezeForRestore for a job that itself needs the
+// freeze: the job with id self does not count as active.
+func (m *Manager) TryFreezeExcept(self string) ([]string, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.frozen {
-		return []string{"面板恢复正在进行中"}, false
+		return []string{"面板恢复或升级正在进行中"}, false
 	}
-	if len(m.live) > 0 {
-		titles := make([]string, 0, len(m.live))
-		for _, r := range m.live {
-			if r.title != "" {
-				titles = append(titles, r.title)
-			} else {
-				titles = append(titles, r.ID)
-			}
-		}
-		sort.Strings(titles)
+	if titles := m.liveTitlesLocked(self); len(titles) > 0 {
 		return titles, false
 	}
 	m.frozen = true
 	return nil, true
+}
+
+// LiveTitles lists the titles of queued or running jobs other than self.
+func (m *Manager) LiveTitles(self string) []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.liveTitlesLocked(self)
+}
+
+// Frozen reports whether new submissions are currently refused.
+func (m *Manager) Frozen() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.frozen
+}
+
+func (m *Manager) liveTitlesLocked(self string) []string {
+	var titles []string
+	for id, r := range m.live {
+		if id == self {
+			continue
+		}
+		if r.title != "" {
+			titles = append(titles, r.title)
+		} else {
+			titles = append(titles, r.ID)
+		}
+	}
+	sort.Strings(titles)
+	return titles
 }
 
 // Unfreeze re-enables job submissions (used if a restore fails before restart).

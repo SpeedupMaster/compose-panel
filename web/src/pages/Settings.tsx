@@ -4,6 +4,7 @@ import { ago, bytes, dateTime, del, duration, get, post, put } from '../api'
 import { useAuth, useCan } from '../auth'
 import { Card, Confirm, Empty, ErrorBox, Field, Icon, Loading, Modal, Page, SecretBox, Tabs, useJobLog, useLoad, useToast } from '../components/ui'
 import { PanelRestoreModal } from '../components/PanelRestoreModal'
+import { PanelUpdateCard } from '../components/PanelUpdate'
 import { MobileCard, ResponsiveTable } from '../components/ResponsiveList'
 
 type Tab = 'panel' | 'account' | 'system' | 'import'
@@ -11,7 +12,10 @@ type Tab = 'panel' | 'account' | 'system' | 'import'
 export default function Settings() {
   const can = useCan()
   const loc = useLocation()
-  const [tab, setTab] = useState<Tab>(loc.hash === '#import' && can.admin ? 'import' : can.admin ? 'panel' : 'account')
+  const [tab, setTab] = useState<Tab>(loc.hash === '#import' && can.admin ? 'import' : loc.hash === '#system' ? 'system' : can.admin ? 'panel' : 'account')
+  useEffect(() => {
+    if (loc.hash === '#system') setTab('system')
+  }, [loc.hash, loc.key])
   const tabs: [Tab, string][] = can.admin ? [['panel', '面板设置'], ['account', '我的账号'], ['system', '系统信息'], ['import', '导入项目']] : [['account', '我的账号'], ['system', '系统信息']]
   return (
     <Page title="设置">
@@ -60,6 +64,7 @@ function PanelSettings() {
           <Field label="镜像清理计划" hint="cron，留空关闭"><input className="input mono" value={f.image_prune_cron || ''} onChange={set('image_prune_cron')} /></Field>
           <Field label="镜像更新检查计划" hint="cron，留空关闭；对比镜像仓库 digest，开启自动更新的项目会自动重新部署"><input className="input mono" value={f.image_check_cron || ''} onChange={set('image_check_cron')} placeholder="0 */6 * * *" /></Field>
           <Field label="面板自身备份计划" hint="cron，保留最近 14 份"><input className="input mono" value={f.panel_backup_cron || ''} onChange={set('panel_backup_cron')} /></Field>
+          <Field label="面板版本检查计划" hint="cron，留空关闭；发现新版本时通过「镜像有新版本」通知"><input className="input mono" value={f.panel_update_cron || ''} onChange={set('panel_update_cron')} placeholder="0 */12 * * *" /></Field>
           <Field label="磁盘告警阈值（%）"><input className="input" type="number" min={50} max={99} value={f.disk_alert_percent || ''} onChange={set('disk_alert_percent')} /></Field>
           <Field label="证书提前告警（天）"><input className="input" type="number" min={1} value={f.cert_alert_days || ''} onChange={set('cert_alert_days')} /></Field>
         </div>
@@ -191,6 +196,7 @@ function SystemInfo() {
   if (!data) return error ? <ErrorBox error={error} /> : <Loading />
   return (
     <div className="col" style={{ gap: 16 }}>
+      {can.admin && <PanelUpdateCard />}
       <div className="grid-2">
         <Card title="面板">
           <dl className="kv">

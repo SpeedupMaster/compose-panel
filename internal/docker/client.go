@@ -235,6 +235,7 @@ func (c *Client) ProjectContainers(ctx context.Context, project string) ([]Conta
 type ContainerJSON struct {
 	Id           string
 	Name         string
+	Image        string // image ID the container was created from
 	Created      string
 	RestartCount int
 	State        struct {

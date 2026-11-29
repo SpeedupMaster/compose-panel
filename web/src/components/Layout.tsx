@@ -117,7 +117,12 @@ export default function Layout() {
           <Logo />
           <div className="grow" style={{ minWidth: 0 }}>
             <b>Compose 面板</b>
-            <small>v{me!.version}</small>
+            <small>
+              v{me!.version}
+              {me!.updateAvailable && (
+                <NavLink to="/settings#system" className="pill info update-pill" title="有新版本可升级" onClick={() => setOpen(false)}>新版本</NavLink>
+              )}
+            </small>
           </div>
           <button type="button" className="icon-btn side-close" aria-label="关闭菜单" onClick={() => setOpen(false)}>
             <Icon name="x" />

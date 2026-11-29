@@ -70,6 +70,9 @@ type Server struct {
 	bgCancel       context.CancelFunc
 	bgWG           sync.WaitGroup
 	setupMu        sync.Mutex
+	selfMu         sync.Mutex
+	selfCache      *selfInfo
+	selfCachedAt   time.Time
 	bootID         string
 	startedAt      time.Time
 	setupToken     string
@@ -142,6 +145,7 @@ func (s *Server) initDefaults() error {
 		"disk_alert_percent": "85",
 		"cert_alert_days":    "14",
 		"image_check_cron":   "0 */6 * * *",
+		"panel_update_cron":  "0 */12 * * *",
 		"cert_check_cron":    "@every 6h",
 	}
 	for k, v := range defaults {
@@ -479,6 +483,7 @@ func (s *Server) Run(ctx context.Context) error {
 	s.goBackground(s.eventsLoop)
 	s.goBackground(s.bootstrapCaddy)
 	s.goBackground(s.cleanupOrphans)
+	s.goBackground(s.selfUpdateStartup)
 	errc := make(chan error, 1)
 	go func() {
 		slog.Info("compose-panel listening", "addr", s.cfg.Listen, "version", Version)

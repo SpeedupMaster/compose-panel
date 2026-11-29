@@ -3,6 +3,7 @@ package docker
 import (
 	"bufio"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -303,12 +304,23 @@ func (c *Client) ExecStdout(ctx context.Context, container string, opts ExecOpti
 
 // PullImage asks the Docker daemon to pull ref (e.g. "alpine:3.20").
 func (c *Client) PullImage(ctx context.Context, ref string) error {
+	return c.PullImageAuth(ctx, ref, nil)
+}
+
+// PullImageAuth pulls ref, sending registry credentials when auth is non-nil.
+func (c *Client) PullImageAuth(ctx context.Context, ref string, auth *RegistryAuth) error {
 	q := url.Values{"fromImage": {ref}}
 	lastSlash := strings.LastIndex(ref, "/")
 	if !strings.Contains(ref, "@") && strings.LastIndex(ref, ":") <= lastSlash {
 		q.Set("tag", "latest")
 	}
-	resp, err := c.request(ctx, c.stream, "POST", "/images/create", q, nil)
+	var resp *http.Response
+	var err error
+	if auth == nil {
+		resp, err = c.request(ctx, c.stream, "POST", "/images/create", q, nil)
+	} else {
+		resp, err = c.requestWithAuth(ctx, "/images/create", q, auth)
+	}
 	if err != nil {
 		return err
 	}
@@ -334,6 +346,29 @@ func (c *Client) PullImage(ctx context.Context, ref string) error {
 			return fmt.Errorf("pull %s: %s", ref, msg.ErrorDetail.Message)
 		}
 	}
+}
+
+func (c *Client) requestWithAuth(ctx context.Context, path string, q url.Values, auth *RegistryAuth) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, "POST", c.base+path+"?"+q.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	b, _ := json.Marshal(auth)
+	req.Header.Set("X-Registry-Auth", base64.URLEncoding.EncodeToString(b))
+	resp, err := c.stream.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode >= 400 {
+		defer resp.Body.Close()
+		var m struct{ Message string }
+		data, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+		if json.Unmarshal(data, &m) != nil || m.Message == "" {
+			m.Message = strings.TrimSpace(string(data))
+		}
+		return nil, &Error{Status: resp.StatusCode, Msg: m.Message}
+	}
+	return resp, nil
 }
 
 func (c *Client) createContainer(ctx context.Context, opts RunOptions, detached bool) (string, error) {

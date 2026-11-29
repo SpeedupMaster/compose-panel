@@ -708,10 +708,14 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request, u *User) error {
-	return ok(w, map[string]any{
+	out := map[string]any{
 		"user": u, "version": Version,
 		"panelDomain": s.setting("panel_domain", ""),
-	})
+	}
+	if u.can(roleAdmin) {
+		out["updateAvailable"] = s.selfUpdateAvailable(r.Context())
+	}
+	return ok(w, out)
 }
 
 func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request, u *User) error {

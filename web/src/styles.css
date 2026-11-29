@@ -121,6 +121,12 @@ h1, h2, h3 { margin: 0; }
   color: #A3A5AA;
   font-family: var(--mono);
 }
+.side .brand .update-pill {
+  margin-left: 6px;
+  font-family: var(--font);
+  text-decoration: none;
+  vertical-align: 1px;
+}
 .side .jobs {
   display: flex;
   align-items: center;

@@ -199,6 +199,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 	h("GET /api/system/panel-backups", A, s.handleListPanelBackups)
 	h("POST /api/system/panel-backup", A, s.handlePanelBackup)
 	h("POST /api/system/panel-restore", A, s.handleSystemPanelRestore)
+	h("GET /api/system/update", A, s.handleSelfUpdateStatus)
+	h("POST /api/system/update/check", A, s.handleSelfUpdateCheck)
+	h("POST /api/system/update", A, s.handleSelfUpdate)
 
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 404, map[string]any{"error": "接口不存在"})

@@ -293,6 +293,9 @@ func (s *Server) reloadSchedules() {
 	if spec := s.setting("panel_backup_cron", ""); spec != "" {
 		add("system:panel-backup", scheduleMeta{Kind: "system", Name: "面板自身备份", Spec: spec, Target: "panel.db"}, func() { s.panelBackup("scheduler") })
 	}
+	if spec := s.setting("panel_update_cron", ""); spec != "" {
+		add("system:panel-update-check", scheduleMeta{Kind: "system", Name: "面板版本更新检查", Spec: spec, Target: "compose-panel"}, s.scheduledSelfUpdateCheck)
+	}
 	s.addExtraSchedules(add)
 	c.Start()
 	s.cron = c
@@ -416,6 +419,11 @@ func (s *Server) handleRunSchedule(w http.ResponseWriter, r *http.Request, u *Us
 		jobID = s.runPolicy(p, u.Username)
 	case key == "system:cert-check":
 		go s.checkCerts()
+	case key == "system:panel-update-check":
+		if !u.can(roleAdmin) {
+			return errForbidden
+		}
+		go s.scheduledSelfUpdateCheck()
 	case key == "system:prune":
 		jobID = s.scheduledPrune2(u.Username)
 	case key == "system:panel-backup":
@@ -717,7 +725,7 @@ func (s *Server) handleSaveRules(w http.ResponseWriter, r *http.Request, u *User
 
 // ---------- settings ----------
 
-var settingKeys = []string{"panel_domain", "acme_email", "timezone", "secure_headers", "session_ttl_hours", "image_prune_cron", "panel_backup_cron", "disk_alert_percent", "cert_alert_days", "public_ip", "image_check_cron", "cert_check_cron"}
+var settingKeys = []string{"panel_domain", "acme_email", "timezone", "secure_headers", "session_ttl_hours", "image_prune_cron", "panel_backup_cron", "disk_alert_percent", "cert_alert_days", "public_ip", "image_check_cron", "cert_check_cron", "panel_update_cron"}
 
 func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request, u *User) error {
 	out := map[string]string{}
@@ -741,7 +749,7 @@ func (s *Server) handleSaveSettings(w http.ResponseWriter, r *http.Request, u *U
 			return bad("时区无效")
 		}
 	}
-	for _, k := range []string{"image_prune_cron", "panel_backup_cron", "image_check_cron", "cert_check_cron"} {
+	for _, k := range []string{"image_prune_cron", "panel_backup_cron", "image_check_cron", "cert_check_cron", "panel_update_cron"} {
 		if v := req[k]; v != "" {
 			if _, err := cronParser.Parse(v); err != nil {
 				return bad("%s 的 Cron 表达式无效", k)

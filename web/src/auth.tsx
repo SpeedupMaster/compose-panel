@@ -5,6 +5,7 @@ export type Me = {
   user: { id: number; username: string; email: string; role: 'viewer' | 'operator' | 'admin'; totp: boolean; projects: number[] | null }
   version: string
   panelDomain: string
+  updateAvailable?: boolean
 }
 
 type Ctx = { me: Me | null; refresh: () => Promise<void>; setMe: (m: Me | null) => void }

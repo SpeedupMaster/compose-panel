@@ -116,6 +116,7 @@ type ImageInspect struct {
 	Created     string
 	Config      struct {
 		ExposedPorts map[string]struct{}
+		Labels       map[string]string
 	}
 }
 
